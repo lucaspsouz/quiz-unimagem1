@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unimagem Quiz</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+        :root {
+            --green: #00ff41;
+            --green-dim: rgba(0, 255, 65, 0.15);
+            --red: #ff4444;
+            --red-dim: rgba(220, 20, 60, 0.18);
+            --bg: #0a0a0a;
+            --panel: #111111;
+            --card-border: #222222;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: #fff;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .page {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            padding: clamp(16px, 1.4vmin, 30px);
+            gap: clamp(12px, 1.2vmin, 22px);
+        }
+
+        .body-row {
+            flex: 1;
+            display: flex;
+            gap: clamp(12px, 1.2vmin, 22px);
+            min-height: 0;
+        }
+
+        /* ===== SIDEBAR (logo + crânio + slogan) — card flutuante, sem linha de divisão ===== */
+        .sidebar {
+            width: clamp(280px, 18vw, 400px);
+            flex-shrink: 0;
+            background: var(--panel);
+            border-radius: 22px;
+            padding: clamp(20px, 2vmin, 36px) clamp(16px, 1.6vmin, 28px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 0;
+        }
+
+        .sidebar .logo { width: 100%; max-width: 320px; flex-shrink: 0; }
+
+        .cranio-wrap {
+            margin: 18px 0 24px 0;
+            flex: 1;
+            width: 100%;
+            min-height: 0;
+            border-radius: 16px;
+            overflow: hidden;
+            background: #050505;
+        }
+        .cranio-wrap img { width: 100%; height: 100%; object-fit: cover; object-position: 60% center; display: block; }
+
+        .slogan {
+            color: #ffffff;
+            text-align: center;
+            font-size: clamp(0.95rem, 1.5vmin, 1.6rem);
+            line-height: 1.45;
+            font-weight: 600;
+            flex-shrink: 0;
+            letter-spacing: 0.5px;
+        }
+
+        .slogan span { color: var(--green); }
+
+        /* ===== MAIN AREA (quiz + side images) ===== */
+        .main-area {
+            flex: 1;
+            display: flex;
+            gap: clamp(12px, 1.2vmin, 22px);
+            min-height: 0;
+        }
+
+        .quiz-card {
+            flex: 1;
+            background: var(--panel);
+            border-radius: 22px;
+            padding: clamp(24px, 3vmin, 52px);
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            overflow-y: auto;
+        }
+
+        .eyebrow {
+            color: var(--green);
+            font-size: clamp(0.85rem, 1.1vmin, 1.15rem);
+            font-weight: 700;
+            letter-spacing: 2px;
+            margin-bottom: clamp(12px, 1.4vmin, 20px);
+        }
+
+        .question-text { font-size: clamp(1.4rem, 2.6vmin, 3.2rem); line-height: 1.35; margin-bottom: clamp(20px, 3vmin, 44px); font-weight: 600; }
+
+        .options { display: flex; flex-direction: column; gap: clamp(10px, 1.6vmin, 22px); }
+
+        .option {
+            background: #1a1a1a;
+            border: 2px solid #3a3a3a;
+            padding: clamp(12px, 1.8vmin, 26px) clamp(18px, 1.8vmin, 30px);
+            border-radius: 14px;
+            cursor: pointer;
+            font-size: clamp(1rem, 1.6vmin, 1.7rem);
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            transition: border-color 0.15s ease, background 0.15s ease;
+        }
+
+        .option:hover { border-color: var(--green); }
+
+        .option .letter {
+            width: clamp(28px, 2.4vmin, 42px);
+            height: clamp(28px, 2.4vmin, 42px);
+            flex-shrink: 0;
+            border-radius: 50%;
+            background: #000;
+            border: 2px solid #555;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: clamp(0.85rem, 1.2vmin, 1.3rem);
+            transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+        }
+
+        .option .opt-text { flex: 1; }
+
+        .option .state-icon {
+            width: clamp(22px, 2vmin, 34px);
+            height: clamp(22px, 2vmin, 34px);
+            flex-shrink: 0;
+            display: none;
+        }
+
+        /* Disabled state once an answer has been chosen */
+        .option.locked { cursor: default; }
+
+        /* Correct answer chosen */
+        .option.correct-pick {
+            background: var(--green-dim);
+            border-color: var(--green);
+        }
+        .option.correct-pick .letter { background: var(--green); border-color: var(--green); color: #000; }
+        .option.correct-pick .state-icon.icon-check { display: block; }
+
+        /* Wrong answer chosen */
+        .option.wrong-pick {
+            background: var(--red-dim);
+            border-color: var(--red);
+        }
+        .option.wrong-pick .letter { background: var(--red); border-color: var(--red); color: #000; }
+        .option.wrong-pick .state-icon.icon-x { display: block; }
+
+        /* Reveal the right answer when the user picked wrong */
+        .option.reveal-correct {
+            border-color: var(--green);
+            background: var(--green-dim);
+        }
+        .option.reveal-correct .letter { background: var(--green); border-color: var(--green); color: #000; }
+        .option.reveal-correct .state-icon.icon-check { display: block; }
+
+        .option.dimmed { opacity: 0.45; }
+
+        /* ===== FEEDBACK BOX ===== */
+        .feedback {
+            margin-top: clamp(20px, 2.6vmin, 40px);
+            padding: clamp(18px, 2vmin, 32px) clamp(20px, 2.2vmin, 34px);
+            border-radius: 16px;
+            display: none;
+            align-items: center;
+            gap: clamp(14px, 1.8vmin, 26px);
+        }
+
+        .feedback.correct { background: var(--green-dim); border: 2px solid var(--green); }
+        .feedback.wrong { background: var(--red-dim); border: 2px solid var(--red); }
+
+        .feedback .fb-icon {
+            width: clamp(44px, 4vmin, 68px);
+            height: clamp(44px, 4vmin, 68px);
+            flex-shrink: 0;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .feedback.correct .fb-icon { background: rgba(0, 255, 65, 0.18); box-shadow: 0 0 0 6px rgba(0,255,65,0.08); }
+        .feedback.wrong .fb-icon { background: rgba(255, 68, 68, 0.18); box-shadow: 0 0 0 6px rgba(255,68,68,0.08); }
+
+        .feedback .fb-text strong {
+            display: block;
+            font-size: clamp(1.1rem, 1.5vmin, 1.7rem);
+            letter-spacing: 1px;
+            margin-bottom: 4px;
+        }
+        .feedback.correct .fb-text strong { color: var(--green); }
+        .feedback.wrong .fb-text strong { color: var(--red); }
+
+        .feedback .fb-text p {
+            font-size: clamp(0.9rem, 1.2vmin, 1.3rem);
+            line-height: 1.4;
+            color: #ddd;
+        }
+
+        button#next-btn {
+            background: var(--green);
+            color: #000;
+            border: none;
+            padding: clamp(14px, 1.8vmin, 26px) clamp(30px, 3vmin, 52px);
+            font-size: clamp(1rem, 1.5vmin, 1.6rem);
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            margin-top: 24px;
+            width: 100%;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        /* ===== SIDE IMAGES ===== */
+        .side-images {
+            width: clamp(280px, 19vw, 420px);
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .side-images .img-card {
+            flex: 1;
+            min-height: 0;
+            border-radius: 18px;
+            overflow: hidden;
+            background: #050505;
+        }
+
+        .side-images img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        /* ===== FOOTER — card flutuante, sem linha de divisão ===== */
+        .footer {
+            flex-shrink: 0;
+            height: clamp(56px, 5.2vmin, 84px);
+            background: var(--panel);
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .footer img { height: clamp(24px, 2.4vmin, 38px); }
+        .footer span {
+            font-size: clamp(0.85rem, 1.1vmin, 1.25rem);
+            letter-spacing: 1px;
+            color: #aaa;
+        }
+        .footer strong { color: var(--green); }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <div class="body-row">
+            <!-- SIDEBAR -->
+            <div class="sidebar">
+                <img class="logo" src="images/logo.png" alt="Unimagem">
+                <div class="cranio-wrap">
+                    <img src="images/cranio1.png" alt="Crânio">
+                </div>
+                <div class="slogan">
+                    TECNOLOGIA<br>
+                    <span>PRECISÃO</span><br>
+                    E DIAGNÓSTICO<br>
+                    PARA TRANSFORMAR<br>
+                    <span>SORRISOS</span>
+                </div>
+            </div>
+
+            <!-- MAIN AREA -->
+            <div class="main-area">
+                <div class="quiz-card">
+                    <div class="eyebrow">TESTE SEU CONHECIMENTO</div>
+                    <div class="question-text" id="question-text"></div>
+                    <div class="options" id="options-container"></div>
+
+                    <div class="feedback" id="feedback">
+                        <div class="fb-icon" id="fb-icon"></div>
+                        <div class="fb-text">
+                            <strong id="fb-title"></strong>
+                            <p id="fb-desc"></p>
+                        </div>
+                    </div>
+
+                    <button id="next-btn" onclick="nextQuestion()">PRÓXIMA PERGUNTA →</button>
+                </div>
+
+                <div class="side-images">
+                    <div class="img-card"><img src="images/cranio2.png" alt=""></div>
+                    <div class="img-card"><img src="images/panoramica.png" alt=""></div>
+                    <div class="img-card"><img src="images/lateral.png" alt=""></div>
+                    <div class="img-card"><img src="images/implantes.png" alt=""></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- FOOTER -->
+        <div class="footer">
+            <img src="images/logo.png" alt="">
+            <span><strong>UNIMAGEM</strong> &nbsp;|&nbsp; DIAGNÓSTICO POR IMAGEM ODONTOLÓGICA</span>
+        </div>
+    </div>
+
+    <script>
+        // Ícones inline (mantém tudo num único arquivo, sem dependências externas)
+        const ICON_CHECK = '<svg class="state-icon icon-check" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="11" fill="#00ff41"/><path d="M7 12.5l3.2 3.2L17 9" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        const ICON_X = '<svg class="state-icon icon-x" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="11" fill="#ff4444"/><path d="M8 8l8 8M16 8l-8 8" stroke="#000" stroke-width="2.4" stroke-linecap="round"/></svg>';
+        const FB_ICON_CHECK = '<svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M5 13l4.5 4.5L19 7" stroke="#00ff41" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        const FB_ICON_X = '<svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="#ff4444" stroke-width="2.6" stroke-linecap="round"/></svg>';
+
+        // Cada pergunta pode opcionalmente trazer "explanation" (texto que aparece no box de feedback).
+        // Quando não houver, usamos uma mensagem padrão.
+        const questions = [
+            // ==========================================
+            // NÍVEL: FÁCIL (1 a 15)
+            // ==========================================
+            { q: "O que significa a sigla CBCT na radiologia odontológica?", options: ["Cone Beam Computed Tomography", "Computer Bone Clinical Test", "Cone Bone Clinical Technology", "Computed Beam Clinical Tool"], correct: 0 },
+            { q: "Qual radiografia é a mais indicada para fornecer uma visão geral de toda a arcada dentária, maxila e mandíbula em uma única imagem?", options: ["Radiografia Periapical", "Radiografia Panorâmica", "Radiografia Interproximal", "Radiografia Oclusal"], correct: 1 },
+            { q: "O planejamento digital e a impressão 3D permitem a criação de modelos físicos. Qual a principal vantagem disso para o paciente?", options: ["Elimina a necessidade de usar anestesia", "Permite que ele visualize e compreenda melhor o tratamento", "Reduz a quantidade de dentes", "Substitui a necessidade de escovação"], correct: 1 },
+            { q: "Qual exame é frequentemente indicado para pesquisar cáries entre os dentes (interproximais)?", options: ["Tomografia", "Bite-wing (Interproximal)", "Cefalométrica", "Ultrassom"], correct: 1 },
+            { q: "Em radiologia, uma estrutura que bloqueia a passagem dos raios X, aparecendo branca na imagem (como coroas metálicas e esmalte), é chamada de:", options: ["Radiolúcida", "Radioativa", "Radiopaca", "Radiotransparente"], correct: 2 },
+            { q: "A Unimagem é especializada em diagnóstico por imagem voltado principalmente para qual área?", options: ["Ortopedia Geral", "Odontologia e Maxilofacial", "Cardiologia", "Neurologia"], correct: 1 },
+            { q: "Qual a principal vantagem da radiografia digital em comparação com a radiografia convencional (filme)?", options: ["Menor exposição à radiação e imagem instantânea", "As imagens são apenas em preto e branco", "Exige mais tempo de processamento", "Maior custo de reveladores químicos"], correct: 0 },
+            { q: "Qual equipamento substitui a tradicional e desconfortável moldagem com alginato na odontologia moderna?", options: ["Raio-X Portátil", "Scanner Intraoral", "Filtro de Alumínio", "Avental de Chumbo"], correct: 1 },
+            { q: "Para o uso do avental de chumbo, a proteção de qual glândula no pescoço é fundamental durante tomadas radiográficas odontológicas?", options: ["Glândula Tireoide", "Glândula Pituitária", "Glândula Adrenal", "Glândula Pineal"], correct: 0 },
+            { q: "A placa miorrelaxante, frequentemente diagnosticada e planejada via fluxo digital, é muito indicada para o tratamento de:", options: ["Cárie profunda", "Bruxismo (ranger dos dentes)", "Periodontite", "Aftas"], correct: 1 },
+            { q: "Quando falamos de uma imagem Tridimensional (3D), como a da tomografia, significa que ela possui:", options: ["Apenas altura e largura", "Apenas profundidade e altura", "Altura, largura e profundidade", "Apenas comprimento e largura"], correct: 2 },
+            { q: "Qual profissional deve solicitar exames de imagem radiográficos odontológicos?", options: ["O paciente por conta própria", "O Cirurgião-Dentista", "O Técnico em Radiologia", "O Protético"], correct: 1 },
+            { q: "Durante um exame de raio-x, a estrutura que aparece escura (preta) por permitir a passagem da radiação (como o ar ou a polpa dentária) é chamada de:", options: ["Radiopaca", "Radiolúcida", "Radiodensa", "Isodensa"], correct: 1 },
+            { q: "Qual dessas opções NÃO é um exame de diagnóstico por imagem odontológico?", options: ["Radiografia Panorâmica", "Eletrocardiograma", "Tomografia Cone Beam", "Radiografia Periapical"], correct: 1 },
+            { q: "Na instalação de implantes dentários, o uso de exames 3D visa aumentar a:", options: ["Incerteza cirúrgica", "Segurança e precisão do posicionamento do implante", "Dor pós-operatória", "Exposição à radiação desnecessária"], correct: 1 },
+
+            // ==========================================
+            // NÍVEL: MÉDIO (16 a 30)
+            // ==========================================
+            { q: "Em uma tomografia, a unidade tridimensional de imagem, correspondente ao 'pixel' do 2D, é chamada de:", options: ["Byte", "Voxel", "Matriz", "Fóton"], correct: 1 },
+            { q: "Para a confecção de guias cirúrgicos no fluxo digital, é necessário sobrepor dois tipos de arquivos. Quais são eles?", options: ["JPG e PDF", "DICOM (Tomografia) e STL (Escaneamento)", "MP4 e DOCX", "PNG e RAW"], correct: 1 },
+            { q: "Durante o planejamento de implantes na mandíbula posterior, qual estrutura anatômica vital deve ser rigorosamente preservada e mensurada na tomografia?", options: ["Seio Maxilar", "Nervo Alveolar Inferior (Canal Mandibular)", "Forame Incisivo", "Espinha Nasal Anterior"], correct: 1 },
+            { q: "Na radiografia panorâmica, a imagem em formato de fantasma (ghost image) ocorre devido a:", options: ["Baixa resolução do monitor", "Objetos densos localizados do lado oposto, fora da camada focal", "Movimentação da língua do paciente", "Falta de revelador"], correct: 1 },
+            { q: "O Princípio ALARA, diretriz internacional de radioproteção, significa:", options: ["Always Leave A Radiograph Around", "As Low As Reasonably Achievable (Tão baixo quanto razoavelmente exequível)", "All Local Areas Require Attention", "Automatic Light And Radiation Adjustment"], correct: 1 },
+            { q: "Em Ortodontia, qual exame de imagem é considerado o padrão para a realização de traçados cefalométricos?", options: ["Radiografia Panorâmica", "Radiografia Oclusal", "Telerradiografia em Norma Lateral (Cefalométrica)", "Ressonância Magnética"], correct: 2 },
+            { q: "A técnica radiográfica periapical do Paralelismo exige o uso obrigatório de:", options: ["Avental de chumbo duplo", "Posicionadores radiográficos", "Filme extrabucal", "Luzes apagadas no consultório"], correct: 1 },
+            { q: "Para localização de um dente incluso no sentido vestíbulo-lingual, qual técnica radiográfica, baseada na variação da angulação horizontal, é comumente utilizada?", options: ["Técnica de Le Master", "Técnica de Clark", "Técnica de Donovan", "Técnica da Bissetriz"], correct: 1 },
+            { q: "O forame mentual, importante reparo anatômico mandibular, geralmente é visualizado nas radiografias periapicais próximo aos ápices de quais dentes?", options: ["Incisivos centrais", "Molares superiores", "Pré-molares inferiores", "Caninos superiores"], correct: 2 },
+            { q: "Qual a função primária do arquivo STL gerado por um scanner intraoral?", options: ["Fornecer a densidade óssea em escala Hounsfield", "Registrar a coloração exata do sangue", "Mapear a geometria e a malha de superfície dos dentes e tecidos moles", "Medir a pulsação da polpa dentária"], correct: 2 },
+            { q: "Em uma imagem radiográfica, o trabeculado ósseo maxilar apresenta espaços medulares radiolúcidos e finas traves ósseas que são:", options: ["Radiopacas", "Radiolúcidas", "Invisíveis", "Pretas"], correct: 0 },
+            { q: "O 'FOV' (Field of View - Campo de Visão) na tomografia computadorizada determina:", options: ["O tempo de revelação do filme", "O tamanho da área anatômica que será escaneada e reconstruída", "A potência do tubo de raios X", "A cor do guia cirúrgico impresso"], correct: 1 },
+            { q: "Uma lesão de cárie profunda, ao atingir a câmara pulpar, aparece na radiografia como uma área radiolúcida que rompe o limite do:", options: ["Ligamento periodontal", "Esmalte e dentina", "Osso alveolar", "Cemento apenas"], correct: 1 },
+            { q: "Na impressão 3D odontológica, os guias cirúrgicos são comumente confeccionados utilizando qual tipo de material para garantir segurança?", options: ["Gesso pedra tipo IV", "Resina biocompatível", "Cera utilidade", "Alginato de presa rápida"], correct: 1 },
+            { q: "Para o diagnóstico preciso de fraturas radiculares verticais sutis, o exame de escolha atual é:", options: ["Radiografia Interproximal", "Ultrassonografia Odontológica", "Tomografia Computadorizada de Feixe Cônico (CBCT) de Alta Resolução", "Transiluminação óptica"], correct: 2 },
+
+            // ==========================================
+            // NÍVEL: DIFÍCIL (31 a 45)
+            // ==========================================
+            { q: "Em uma tomografia computadorizada de feixe cônico (CBCT), o artefato de 'Beam Hardening' (endurecimento do feixe) é mais comumente causado por:", options: ["Movimentação do paciente durante o giro", "Presença de materiais metálicos muito densos, como implantes ou coroas", "Calibração inadequada da voltagem (kV)", "Tamanho do Voxel muito pequeno"], correct: 1 },
+            { q: "A principal diferença matemática de reconstrução que torna a CBCT ideal para odontologia é o uso de 'Voxels Isométricos'. Isso significa que:", options: ["Os voxels possuem formatos retangulares", "Os voxels possuem as três dimensões iguais, não havendo distorção nas reconstruções multiplanares", "A dose de radiação é constante em todo o crânio", "Eles só podem ser visualizados em escalas de cores quentes"], correct: 1 },
+            { q: "Qual exame de imagem é considerado o padrão-ouro (Gold Standard) para avaliação dos tecidos moles da ATM, especificamente do disco articular?", options: ["Tomografia Cone Beam", "Radiografia Panorâmica", "Ressonância Magnética (RM)", "Artrografia"], correct: 2 },
+            { q: "O forame incisivo, localizado na maxila, pode muitas vezes mimetizar qual alteração patológica em radiografias periapicais de incisivos centrais superiores?", options: ["Cisto dentígero", "Lesão periapical inflamatória (ex: cisto radicular)", "Odontoma complexo", "Ameloblastoma"], correct: 1 },
+            { q: "Qual formato de arquivo, além da malha geométrica 3D, carrega nativamente as informações de TEXTURA E COR reais dos dentes no escaneamento intraoral?", options: ["STL", "DICOM", "PLY ou OBJ", "STEP"], correct: 2 },
+            { q: "Radiograficamente, o Ameloblastoma Multicístico apresenta classicamente um padrão de imagem descrito como:", options: ["Flocos de algodão", "Vidro despolido", "Bolhas de sabão ou favos de mel", "Raios de sol"], correct: 2 },
+            { q: "O efeito 'Heel' (Efeito Anódico) na física das radiações determina que a intensidade do feixe de raios X é:", options: ["Igual em todas as direções", "Maior na extremidade do cátodo e menor na do ânodo", "Totalmente bloqueada pelo colimador", "Menor no centro do feixe do que nas bordas"], correct: 1 },
+            { q: "Uma imagem radiopaca com formato de cúpula, assentada sobre o assoalho do seio maxilar, descoberta acidentalmente e frequentemente assintomática, sugere:", options: ["Carcinoma espinocelular", "Pseudocisto de retenção mucosa", "Osteomielite", "Cisto Periodontal Lateral"], correct: 1 },
+            { q: "A Síndrome de Eagle, caracterizada por dor cervicofacial, pode ser diagnosticada através de exames de imagem ao constatar:", options: ["Alongamento e/ou calcificação do processo estiloide ou ligamento estilohioídeo", "Fratura do côndilo mandibular", "Agenesia de incisivos laterais", "Hipertrofia dos cornetos nasais"], correct: 0 },
+            { q: "Qual a função primária do filtro de alumínio presente na saída do tubo de raios X odontológico?", options: ["Concentrar o feixe em um cone estreito", "Absorver os fótons de raios X de baixa energia que não contribuem para a imagem, protegendo o paciente", "Resfriar o equipamento", "Ampliar a imagem do dente"], correct: 1 },
+            { q: "Em um traçado cefalométrico, o ângulo SNA (Sela-Násio-Ponto A) serve para avaliar:", options: ["A inclinação do incisivo inferior", "O posicionamento ântero-posterior da mandíbula", "O posicionamento ântero-posterior da maxila em relação à base do crânio", "O padrão de crescimento vertical da face"], correct: 2 },
+            { q: "Para melhorar a resolução espacial em uma tomografia Cone Beam, qual ajuste deve ser feito nos parâmetros de aquisição, ciente de que isso pode aumentar o ruído?", options: ["Aumentar o tamanho do FOV", "Reduzir o tamanho do Voxel", "Diminuir a voltagem (kV)", "Aumentar a velocidade de rotação"], correct: 1 },
+            { q: "Osteorradionecrose na mandíbula manifesta-se radiograficamente de forma típica com:", options: ["Zonas radiolúcidas e radiopacas mistas com presença de sequestros ósseos ('roído por traça')", "Densidade óssea homogênea aumentada", "Raízes dentárias reabsorvidas perfeitamente lisas", "Aspecto de vidro despolido generalizado"], correct: 0 },
+            { q: "Qual patologia odontogênica se apresenta radiograficamente como múltiplas pequenas estruturas semelhantes a dentes miniaturizados envoltas por um halo radiolúcido?", options: ["Odontoma complexo", "Fibroma ossificante", "Displasia cemento-óssea periapical", "Odontoma composto"], correct: 3 },
+            { q: "O escaneamento facial digital (Face Scanner) difere do escaneamento intraoral porque:", options: ["Utiliza raio-X para mapear os ossos da face", "Mapeia a topografia, textura e proporções dos tecidos moles extraorais para integrar ao sorriso 3D", "É feito exclusivamente com smartphones básicos", "Só funciona em pacientes com boca fechada"], correct: 1 },
+
+            // ==========================================
+            // NÍVEL: EXTREMAMENTE DIFÍCIL (46 a 60)
+            // ==========================================
+            { q: "Na física radiológica, a Lei do Inverso do Quadrado da Distância afirma que se dobrarmos a distância entre a fonte de raios X e o objeto, a intensidade do feixe será:", options: ["Reduzida à metade", "Reduzida a 1/4 da intensidade original", "Dobrada", "Mantida igual devido ao colimador"], correct: 1 },
+            { q: "O limite máximo de resolução espacial detectável em um sistema tomográfico digital é teoricamente ditado pelo tamanho do voxel e é matematicamente descrito por qual teorema?", options: ["Teorema de Pitágoras", "Teorema/Limite de Nyquist-Shannon", "Lei de Bragg", "Fórmula de Hounsfield"], correct: 1 },
+            { q: "O artefato de 'Cupping' (Taça) em imagens CBCT ocorre quando:", options: ["O paciente engole saliva durante o escaneamento", "A região central de um objeto denso aparece menos radiopaca que suas bordas devido ao endurecimento do feixe", "A imagem apresenta linhas pretas e brancas alternadas (aliasing)", "A luz da sala reflete no monitor de análise"], correct: 1 },
+            { q: "Ao contrário da tomografia médica Fan-Beam (helicoidal), a tomografia Cone Beam (CBCT) padrão odontológica se caracteriza por:", options: ["Possuir fator de 'Pitch' variável e captação contínua ao redor do eixo Z", "Realizar o escaneamento volumétrico inteiro do FOV em uma única rotação da fonte/sensor", "Medir densidades ósseas padronizadas em Unidades Hounsfield universais absolutas", "Emitir radiação beta para gerar a imagem"], correct: 1 },
+            { q: "No que tange aos efeitos biológicos da radiação ionizante, o Efeito Compton é descrito como:", options: ["A absorção total do fóton pela camada K do átomo", "O espalhamento do fóton de raios X ao ejetar um elétron das camadas externas, gerando radiação secundária e ruído", "A criação de um par de elétron-pósitron", "O bloqueio completo do feixe pelo chumbo"], correct: 1 },
+            { q: "Sensores radiográficos digitais diretos tipo CMOS diferem dos sensores tipo CCD principalmente porque:", options: ["Exigem o escaneamento a laser das placas de fósforo (PSP)", "Realizam a conversão da carga em voltagem e amplificação individualmente em cada pixel", "Têm baixa resolução de contraste", "Não necessitam de conexão elétrica (são puramente analógicos)"], correct: 1 },
+            { q: "Para a calibração de malhas 3D em casos de pacientes totalmente edêntulos no fluxo digital, qual é a técnica de correspondência DICOM/STL mais indicada?", options: ["Usar a textura das mucosas", "Técnica do duplo escaneamento utilizando marcadores fiduciários na prótese e tomografia com e sem ela", "Alinhamento através dos forames mentuais", "Superposição pelas vias aéreas"], correct: 1 },
+            { q: "O que a unidade de medida 'Sievert' (Sv) representa na dosimetria odontológica?", options: ["A energia total do tubo de raio-X", "A dose absorvida absoluta pelo objeto", "A Dose Equivalente e/ou Efetiva, que pondera a radiossensibilidade dos tecidos e o tipo de radiação, medindo o risco biológico", "A quantidade de fótons no feixe cônico"], correct: 2 },
+            { q: "Na avaliação de hiperplasia condilar ativa na ATM, quando a CBCT não é suficiente para determinar se o crescimento parou, o exame padrão-ouro complementar é:", options: ["Artroscopia exploratória", "Cintilografia óssea (ex: com Tecnécio-99m)", "Radiografia Transcraniana", "Ultrassonografia doppler"], correct: 1 },
+            { q: "Em cirurgias de implante guiadas 'flapless' (sem retalho), a literatura demonstra que o desvio angular máximo admissível da broca guiada dente-suportada está na margem de:", options: ["5 a 7 graus", "1 a 2 graus", "10 a 15 graus", "0 graus perfeitos, sem tolerância estatística"], correct: 1 },
+            { q: "Artefatos de 'Aliasing' (ou padrão de Moire) em reconstruções de imagem tomográfica são causados principalmente por:", options: ["Subamostragem de dados espaciais (número insuficiente de projeções de base)", "Excesso de colimação do feixe", "Tamanho do voxel muito reduzido", "Forte campo magnético na sala"], correct: 0 },
+            { q: "Em reconstruções de imagem por 'Filtered Back Projection' (FBP), o uso de um kernel/filtro duro (High Resolution) resulta visualmente em:", options: ["Imagens completamente borradas e sem bordas", "Maior realce das bordas anatômicas (alta resolução espacial), porém com aumento expressivo do ruído na imagem", "Cores mais vivas na reconstrução 3D", "Diminuição drástica da dose de radiação no paciente"], correct: 1 },
+            { q: "A limitação algorítmica conhecida como 'Staircase effect' (Efeito escada) nas reconstruções multiplanares oblíquas ocorre quando:", options: ["O paciente se movimenta excessivamente", "Os voxels capturados durante a aquisição não são isométricos (assimétricos)", "O cabeçote do raio-X aquece demais", "O arquivo STL tem poucos triângulos na malha"], correct: 1 },
+            { q: "Ao analisar a Doença de Paget (Osteíte Deformante) avançada em uma imagem CBCT, o padrão clássico intraósseo da maxila reflete:", options: ["Reabsorção radicular generalizada com osso totalmente radiolúcido", "Aumento do volume ósseo com áreas alternadas de lise e esclerose (aspecto em 'flocos de algodão')", "Rarefação óssea periapical em dentes vitais", "Ausência total de trabeculado ósseo"], correct: 1 },
+            { q: "O escaneamento intraoral de coroas metálicas polidas causa artefatos de dados (buracos na malha STL) devido a qual fenômeno físico da luz estruturada/laser?", options: ["Absorção total de fótons", "Espalhamento reflexivo especular (Specular reflection)", "Efeito fotoelétrico", "Refração convergente"], correct: 1 }
+        ];
+
+        let currentQuestion = 0;
+        let selected = null;
+        let currentOptions = [];   // alternativas já embaralhadas da pergunta atual
+        let currentCorrectIndex = -1;
+
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function loadQuestion() {
+            const q = questions[currentQuestion];
+            document.getElementById('question-text').textContent = q.q;
+
+            // Monta pares {texto, é a correta} e embaralha a ORDEM DAS ALTERNATIVAS
+            // a cada exibição, para a resposta certa não cair sempre na mesma letra.
+            const pairs = q.options.map((opt, i) => ({ text: opt, isCorrect: i === q.correct }));
+            shuffle(pairs);
+            currentOptions = pairs;
+            currentCorrectIndex = pairs.findIndex(p => p.isCorrect);
+
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+
+            pairs.forEach((pair, i) => {
+                const div = document.createElement('div');
+                div.className = 'option';
+                div.dataset.index = i;
+                div.innerHTML = `
+                    <span class="letter">${String.fromCharCode(65 + i)}</span>
+                    <span class="opt-text">${pair.text}</span>
+                    ${ICON_CHECK}
+                    ${ICON_X}
+                `;
+                div.onclick = () => selectAnswer(i, div);
+                container.appendChild(div);
+            });
+
+            document.getElementById('feedback').style.display = 'none';
+            document.getElementById('next-btn').style.display = 'none';
+            selected = null;
+        }
+
+        function selectAnswer(index, element) {
+            if (selected !== null) return;
+            selected = index;
+
+            const allOptions = document.querySelectorAll('.option');
+
+            allOptions.forEach(el => {
+                el.classList.add('locked');
+                const optIndex = parseInt(el.dataset.index, 10);
+
+                if (optIndex === index && optIndex === currentCorrectIndex) {
+                    el.classList.add('correct-pick');
+                } else if (optIndex === index && optIndex !== currentCorrectIndex) {
+                    el.classList.add('wrong-pick');
+                } else if (optIndex === currentCorrectIndex) {
+                    el.classList.add('reveal-correct');
+                } else {
+                    el.classList.add('dimmed');
+                }
+            });
+
+            showFeedback();
+        }
+
+        function showFeedback() {
+            const q = questions[currentQuestion];
+            const feedback = document.getElementById('feedback');
+            const icon = document.getElementById('fb-icon');
+            const title = document.getElementById('fb-title');
+            const desc = document.getElementById('fb-desc');
+
+            feedback.style.display = 'flex';
+
+            if (selected === currentCorrectIndex) {
+                feedback.className = 'feedback correct';
+                icon.innerHTML = FB_ICON_CHECK;
+                title.textContent = 'CORRETO! GIRE A ROLETA';
+                desc.textContent = q.explanation || 'Procure a equipe para girar a roleta de prêmios.';
+            } else {
+                feedback.className = 'feedback wrong';
+                icon.innerHTML = FB_ICON_X;
+                title.textContent = 'INCORRETO';
+                desc.textContent = q.explanation || 'Volte para o final da fila e tente novamente em outra rodada.';
+            }
+
+            document.getElementById('next-btn').style.display = 'flex';
+        }
+
+        function nextQuestion() {
+            currentQuestion++;
+            if (currentQuestion >= questions.length) {
+                currentQuestion = 0;
+                shuffle(questions); // novo embaralhamento da ORDEM DAS PERGUNTAS a cada ciclo completo
+            }
+            loadQuestion();
+        }
+
+        window.onload = () => {
+            shuffle(questions);
+            loadQuestion();
+        };
+    </script>
+</body>
+</html>
